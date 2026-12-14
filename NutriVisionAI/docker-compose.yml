@@ -1,0 +1,46 @@
+# Local infrastructure for NutriVision AI development and tests.
+# Ports are offset from the defaults to avoid clashing with other local services.
+name: nutrivision
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: nutrivision-mongo
+    restart: unless-stopped
+    ports:
+      - "27027:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: nutrivision-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6389:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Catches outgoing email in development (verification codes, password resets).
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: nutrivision-mailpit
+    restart: unless-stopped
+    ports:
+      - "1026:1025" # SMTP
+      - "8026:8025" # Web UI → http://localhost:8026
+
+volumes:
+  mongo-data:
+  redis-data:
